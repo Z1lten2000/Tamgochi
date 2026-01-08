@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PixelPet Retro: Color Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #2d2d2d;
+            --device-case: #888;
+            --screen-border: #000;
+            --text-color: #fff;
+            
+            /* Яркие цвета прогресс-баров */
+            --c-hunger: #ffaa00; /* Оранжевый */
+            --c-energy: #00ccff; /* Голубой */
+            --c-fun: #ff66aa;    /* Розовый */
+            --c-health: #00ff66; /* Ярко-зеленый */
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        body {
+            margin: 0;
+            height: 100dvh;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(#444 15%, transparent 16%),
+                radial-gradient(#444 15%, transparent 16%);
+            background-size: 10px 10px;
+            background-position: 0 0, 5px 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: var(--text-color);
+            image-rendering: pixelated;
+        }
+
+        /* --- DEVICE --- */
+        .device {
+            width: 100%;
+            max-width: 400px;
+            height: 98%;
+            max-height: 850px;
+            background: var(--device-case);
+            border: 8px solid var(--screen-border);
+            /* Квадратный дизайн */
+            box-shadow: 10px 10px 0 rgba(0,0,0,0.5); 
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* --- SCREEN & BACKGROUND ANIMATION --- */
+        .screen-frame {
+            flex: 1;
+            background: #000;
+            border: 6px solid var(--screen-border);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .game-scene {
+            flex: 1;
+            position: relative;
+            background: #6ebce8; /* Небо */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        /* Пиксельные облака */
+        .clouds {
+            position: absolute;
+            top: 0; left: 0; width: 200%; height: 100%;
+            background-image: url('data:image/svg+xml;utf8,<svg width="100" height="100" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="20" width="20" height="10" fill="white" opacity="0.6"/><rect x="60" y="50" width="30" height="10" fill="white" opacity="0.6"/></svg>');
+            background-size: 200px 200px;
+            animation: moveClouds 20s linear infinite;
+            z-index: 0;
+            opacity: 0.8;
+            pointer-events: none;
+        }
+        @keyframes moveClouds { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+        .game-scene.night { background: #1a1a40; }
+        .game-scene.night .clouds { opacity: 0.1; }
+
+        /* --- HUD --- */
+        .hud-top {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            padding: 8px;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: space-between;
+            z-index: 20;
+            font-size: 10px;
+            border-bottom: 4px solid #000;
+        }
+
+        /* --- PET & ANIMATIONS --- */
+        .pet-container {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 5;
+            cursor: pointer;
+        }
+
+        .pet {
+            font-size: 80px;
+            filter: drop-shadow(4px 4px 0 rgba(0,0,0,0.5));
+            transition: transform 0.1s;
+        }
+        .pet:active { transform: scale(0.9); }
+
+        /* Обычная анимация */
+        .anim-idle { animation: float 3s step-end infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+        /* Анимация радости */
+        .anim-happy { animation: jump 0.4s steps(2); }
+        @keyframes jump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+
+        /* Анимация ПЛАЧА (Новая) */
+        .anim-cry { animation: shake 0.5s steps(4) infinite; }
+        .anim-cry::after {
+            content: '💧';
+            position: absolute;
+            top: 0; right: -10px;
+            font-size: 30px;
+            animation: tearDrop 1s linear infinite;
+        }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+        @keyframes tearDrop { 0% { opacity: 0; top: 0; } 50% { opacity: 1; } 100% { top: 40px; opacity: 0; } }
+
+        /* --- STATS BARS (COLORFUL) --- */
+        .stats-grid {
+            background: #222;
+            padding: 10px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            font-size: 8px;
+            border-top: 6px solid #000;
+        }
+        
+        .stat-row { display: flex; flex-direction: column; gap: 4px; }
+
+        .stat-bar { 
+            height: 14px; 
+            background: #000; /* Черный фон для контраста */
+            border: 2px solid #fff; 
+            position: relative;
+        }
+        
+        .stat-fill { 
+            height: 100%; 
+            width: 50%; 
+            transition: width 0.3s steps(5);
+            /* Пиксельный блик */
+            box-shadow: inset 0 -2px 0 rgba(0,0,0,0.3), inset 0 2px 0 rgba(255,255,255,0.3);
+        }
+
+        /* Цвета баров */
+        #bar-hunger { background: var(--c-hunger); }
+        #bar-energy { background: var(--c-energy); }
+        #bar-fun    { background: var(--c-fun); }
+        #bar-health { background: var(--c-health); }
+
+        /* --- CONTROLS --- */
+        .controls {
+            margin-top: 15px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .btn {
+            background: #666;
+            color: #fff;
+            border: 4px solid #000; /* Жирная рамка */
+            padding: 12px 2px;
+            font-size: 8px;
+            cursor: pointer;
+            box-shadow: inset -4px -4px 0 #444, inset 4px 4px 0 #999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn span { font-size: 16px; margin-bottom: 4px; }
+        .btn:active { background: #555; box-shadow: inset 4px 4px 0 #333; transform: translateY(2px); }
+
+        /* --- MODALS --- */
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .hidden { display: none !important; }
+
+        .modal-box {
+            width: 90%;
+            background: #fff;
+            color: #000;
+            border: 6px solid #000;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 10px 10px 0 #222;
+        }
+
+        .modal-title { font-size: 14px; margin-bottom: 20px; text-decoration: underline; text-transform: uppercase;}
+
+        .setting-row {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 15px; border-bottom: 2px dashed #000; padding-bottom: 10px;
+            font-size: 10px;
+        }
+
+        .shop-item {
+            background: #eee; border: 2px solid #000; 
+            margin: 8px 0; padding: 10px; cursor: pointer;
+            display: flex; justify-content: space-between; font-size: 9px;
+        }
+        .shop-item:active { background: #ccc; }
+
+        /* Bubble */
+        .bubble {
+            position: absolute; top: -50px; 
+            background: #fff; color: #000; border: 2px solid #000;
+            padding: 8px; font-size: 9px;
+            opacity: 0; transition: opacity 0.3s;
+            white-space: nowrap;
+        }
+        .bubble::after {
+            content: ''; position: absolute; bottom: -6px; left: 50%;
+            border-width: 6px 6px 0; border-style: solid; border-color: #000 transparent;
+            transform: translateX(-50%);
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="device">
+    <div class="screen-frame">
+        <div class="hud-top">
+            <span id="name-display">PET</span>
+            <span style="color: #ffff00">$:<span id="coin-display">0</span></span>
+        </div>
+
+        <div class="game-scene" id="scene">
+            <div class="clouds"></div>
+            <div style="position: absolute; top: 30px; right: 10px; font-size: 24px;" id="weather-icon">☀️</div>
+            
+            <div class="pet-container" id="pet-container" onclick="Game.petClick()">
+                <div class="bubble" id="bubble">...</div>
+                <div class="pet anim-idle" id="pet-sprite">🥚</div>
+            </div>
+
+            <div id="waste-layer" style="position: absolute; bottom: 10px; width: 100%; text-align: center; font-size: 24px;"></div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-row">
+                <span style="color:var(--c-hunger)">ГОЛОД</span>
+                <div class="stat-bar"><div class="stat-fill" id="bar-hunger"></div></div>
+            </div>
+            <div class="stat-row">
+                <span style="color:var(--c-energy)">БОДРОСТЬ</span>
+                <div class="stat-bar"><div class="stat-fill" id="bar-energy"></div></div>
+            </div>
+            <div class="stat-row">
+                <span style="color:var(--c-fun)">ВЕСЕЛЬЕ</span>
+                <div class="stat-bar"><div class="stat-fill" id="bar-fun"></div></div>
+            </div>
+            <div class="stat-row">
+                <span style="color:var(--c-health)">ЗДОРОВЬЕ</span>
+                <div class="stat-bar"><div class="stat-fill" id="bar-health"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn" onclick="UI.openShop()"><span>🍔</span>ЕДА</button>
+        <button class="btn" onclick="Game.toggleSleep()"><span>💤</span>СОН</button>
+        <button class="btn" onclick="Game.clean()"><span>🧽</span>УБРАТЬ</button>
+        <button class="btn" onclick="UI.openGames()"><span>🎮</span>ИГРЫ</button>
+        <button class="btn" onclick="Game.heal()"><span>💊</span>ЛЕЧИТЬ</button>
+        <button class="btn" style="background:#444;" onclick="UI.openSettings()"><span>⚙️</span>НАСТР.</button>
+    </div>
+
+    <div id="modal-start" class="overlay">
+        <div class="modal-box">
+            <h1>PIXEL PET</h1>
+            <p style="font-size:10px; margin-bottom:20px;">COLOR EDITION</p>
+            <input type="text" id="input-name" placeholder="ИМЯ" maxlength="8" 
+                style="background:#eee; border:4px solid #000; padding:10px; font-family:inherit; text-align:center; margin-bottom:15px; width:100%; outline:none;">
+            <button class="btn" style="width:100%; background:var(--c-health); color:#000; border-color:#000;" onclick="Game.start()">НОВАЯ ИГРА</button>
+        </div>
+    </div>
+
+    <div id="modal-settings" class="overlay hidden">
+        <div class="modal-box">
+            <div class="modal-title">НАСТРОЙКИ</div>
+            
+            <div class="setting-row">
+                <span>ЗВУКИ</span>
+                <button class="btn" style="width:50px; padding:5px;" onclick="Game.toggleSound()" id="btn-sound">ВКЛ</button>
+            </div>
+            
+            <button class="btn" style="width:100%; margin-bottom:10px; background:var(--c-energy); color:#000;" onclick="UI.showHelp()">❓ СПРАВКА</button>
+            <button class="btn" style="width:100%; margin-bottom:10px; background:#ff4444; color:#fff;" onclick="Game.reset()">💀 СБРОС</button>
+            <button class="btn" style="width:100%;" onclick="UI.closeModals()">ЗАКРЫТЬ</button>
+        </div>
+    </div>
+
+    <div id="modal-help" class="overlay hidden">
+        <div class="modal-box" style="text-align:left;">
+            <div class="modal-title" style="text-align:center;">ПОДСКАЗКИ</div>
+            <ul style="font-size:9px; padding-left:15px; line-height:1.5;">
+                <li>🍔 Корми питомца, чтобы он не умер.</li>
+                <li>💤 Сон восстанавливает бодрость.</li>
+                <li>🧽 Убирай 💩, иначе он заболеет.</li>
+                <li>🎮 Играй, чтобы заработать $.</li>
+                <li>😭 Если питомец плачет - ему плохо!</li>
+            </ul>
+            <button class="btn" style="width:100%; margin-top:15px;" onclick="document.getElementById('modal-help').classList.add('hidden')">ПОНЯТНО</button>
+        </div>
+    </div>
+
+    <div id="modal-shop" class="overlay hidden">
+        <div class="modal-box">
+            <div class="modal-title">МАГАЗИН</div>
+            <div class="shop-item" onclick="Game.buy('snack')"><span>🍎 Яблоко</span><b>10$</b></div>
+            <div class="shop-item" onclick="Game.buy('meal')"><span>🍗 Окорок</span><b>30$</b></div>
+            <div class="shop-item" onclick="Game.buy('drink')"><span>⚡ Сода</span><b>15$</b></div>
+            <div class="shop-item" onclick="Game.buy('toy')"><span>🧸 Кукла</span><b>50$</b></div>
+            <button class="btn" style="width:100%; margin-top:10px;" onclick="UI.closeModals()">ВЫХОД</button>
+        </div>
+    </div>
+
+    <div id="modal-games" class="overlay hidden">
+        <div class="modal-box">
+            <div class="modal-title">ИГРЫ</div>
+            <button class="btn" style="width:100%; margin-bottom:10px; background:var(--c-energy); color:#000;" onclick="Minigames.playRPS()">🗿 К-Н-Б</button>
+            <button class="btn" style="width:100%; margin-bottom:10px; background:var(--c-fun); color:#000;" onclick="Minigames.startHack()">🎯 ТАЙМИНГ</button>
+            <button class="btn" style="width:100%; margin-top:10px;" onclick="UI.closeModals()">НАЗАД</button>
+        </div>
+    </div>
+
+    <div id="modal-hack" class="overlay hidden">
+        <div class="modal-box">
+            <p>ЖМИ СТОП В ЗЕЛЕНОЙ ЗОНЕ!</p>
+            <div style="width:100%; height:30px; background:#000; border:4px solid #000; position:relative; margin:20px 0;">
+                <div id="hack-target" style="position:absolute; height:100%; background:var(--c-health);"></div>
+                <div id="hack-cursor" style="position:absolute; width:6px; height:100%; background:#fff; top:0;"></div>
+            </div>
+            <button class="btn" style="width:100%; background:var(--c-fun); color:#000;" onclick="Minigames.hackAction()">СТОП!</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * PIXELPET: COLOR UPDATE
+ */
+
+const Config = {
+    soundsEnabled: true,
+    sprites: { egg:'🥚', baby:'🐣', child:'🐥', teen:'🦆', adult:'🦅', dead:'☠️' }
+};
+
+const AudioEngine = {
+    ctx: null,
+    init() { 
+        if(!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); 
+        if(this.ctx.state === 'suspended') this.ctx.resume();
+    },
+    beep(freq, type, dur) {
+        if(!Config.soundsEnabled || !this.ctx) return;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.value = 0.1; g.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + dur);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(); o.stop(this.ctx.currentTime + dur);
+    },
+    play(sound) {
+        this.init();
+        if(sound === 'ui') this.beep(600, 'square', 0.1);
+        if(sound === 'coin') { this.beep(1000, 'sine', 0.1); setTimeout(()=>this.beep(1500,'square',0.1), 100); }
+        if(sound === 'sad') { this.beep(150, 'sawtooth', 0.4); }
+        if(sound === 'win') { this.beep(500, 'square', 0.1); setTimeout(()=>this.beep(800,'square',0.2), 150); }
+    }
+};
+
+const Game = {
+    state: null, timer: null,
+    
+    start() {
+        const name = document.getElementById('input-name').value || 'Pixel';
+        this.state = { name, stage:'egg', age:0, alive:true, hunger:100, fun:100, energy:100, health:100, coins:50, poop:0, sleep:false, weather:'sun' };
+        AudioEngine.play('win');
+        UI.closeModals();
+        this.loop();
+        this.update();
+    },
+
+    load() {
+        const d = localStorage.getItem('pp_save');
+        if(d) {
+            this.state = JSON.parse(d);
+            if(this.state.alive) { UI.closeModals(); this.loop(); this.update(); }
+        }
+    },
+
+    save() { localStorage.setItem('pp_save', JSON.stringify(this.state)); },
+
+    reset() {
+        if(confirm('Начать заново?')) {
+            localStorage.removeItem('pp_save');
+            location.reload();
+        }
+    },
+
+    loop() {
+        if(this.timer) clearInterval(this.timer);
+        this.timer = setInterval(() => {
+            if(!this.state.alive) return;
+            this.state.age++;
+            
+            if(!this.state.sleep) {
+                this.mod('hunger', -0.5); this.mod('fun', -0.8); this.mod('energy', -0.3);
+                if(Math.random()<0.005) { this.state.poop++; AudioEngine.play('sad'); UI.msg('Нагадил!'); }
+            } else {
+                this.mod('energy', 2); this.mod('hunger', -0.2);
+            }
+
+            // Health logic
+            if(this.state.hunger < 20 || this.state.poop > 0 || this.state.fun < 20) this.mod('health', -0.5);
+            if(this.state.health <= 0) this.die();
+
+            // Evolution
+            if(this.state.stage==='egg' && this.state.age>10) this.evolve('baby');
+            if(this.state.stage==='baby' && this.state.age>60) this.evolve('child');
+            if(this.state.stage==='child' && this.state.age>300) this.evolve('teen');
+            if(this.state.stage==='teen' && this.state.age>1000) this.evolve('adult');
+
+            // Weather change
+            if(Math.random()<0.01) this.state.weather = ['sun','rain','night'][Math.floor(Math.random()*3)];
+
+            this.update();
+            if(this.state.age % 5 === 0) this.save();
+        }, 1000);
+    },
+
+    mod(k, v) { this.state[k] = Math.min(100, Math.max(0, this.state[k] + v)); },
+
+    evolve(s) { this.state.stage = s; AudioEngine.play('win'); UI.msg('ЭВОЛЮЦИЯ!'); },
+    
+    die() {
+        this.state.alive = false; this.state.stage = 'dead';
+        AudioEngine.play('sad'); UI.msg('GAME OVER'); this.update(); this.save();
+    },
+
+    // Actions
+    buy(item) {
+        if(this.state.sleep) return UI.msg('Спит...');
+        const p = { snack:10, meal:30, drink:15, toy:50 };
+        if(this.state.coins >= p[item]) {
+            this.state.coins -= p[item];
+            AudioEngine.play('coin');
+            if(item==='snack') this.mod('hunger', 15);
+            if(item==='meal') this.mod('hunger', 40);
+            if(item==='drink') { this.mod('energy', 20); this.mod('fun', 5); }
+            if(item==='toy') this.mod('fun', 30);
+            UI.msg('Ням!'); this.update();
+        } else UI.msg('Нет денег!');
+    },
+
+    toggleSleep() {
+        this.state.sleep = !this.state.sleep;
+        AudioEngine.play('ui');
+        this.update();
+    },
+
+    clean() {
+        if(this.state.poop > 0) {
+            this.state.poop = 0; this.state.coins += 5;
+            AudioEngine.play('coin'); UI.msg('Чисто +5$'); this.update();
+        }
+    },
+
+    heal() {
+        if(this.state.coins >= 20) {
+            this.state.coins -= 20; this.state.health = 100;
+            AudioEngine.play('win'); UI.msg('Здоров!'); this.update();
+        } else UI.msg('Нужно 20$');
+    },
+
+    toggleSound() {
+        Config.soundsEnabled = !Config.soundsEnabled;
+        document.getElementById('btn-sound').innerText = Config.soundsEnabled ? 'ВКЛ' : 'ВЫКЛ';
+    },
+
+    petClick() {
+        if(!this.state.alive) return;
+        AudioEngine.play('ui');
+        this.mod('fun', 5);
+        const p = document.getElementById('pet-sprite');
+        p.classList.remove('anim-idle', 'anim-cry');
+        void p.offsetWidth;
+        p.classList.add('anim-happy');
+        setTimeout(() => this.update(), 500); // Reset animation state
+    },
+
+    update() {
+        if(!this.state) return;
+        document.getElementById('name-display').innerText = this.state.name;
+        document.getElementById('coin-display').innerText = this.state.coins;
+        
+        UI.bar('hunger', this.state.hunger);
+        UI.bar('energy', this.state.energy);
+        UI.bar('fun', this.state.fun);
+        UI.bar('health', this.state.health);
+
+        const pet = document.getElementById('pet-sprite');
+        pet.innerText = Config.sprites[this.state.stage];
+        
+        // Logic for Crying Animation
+        pet.className = 'pet'; // Reset
+        if(this.state.health < 40 || this.state.fun < 30) {
+            pet.classList.add('anim-cry');
+        } else {
+            pet.classList.add('anim-idle');
+        }
+
+        // Weather
+        const scene = document.getElementById('scene');
+        if(this.state.sleep || this.state.weather === 'night') scene.classList.add('night');
+        else scene.classList.remove('night');
+        
+        document.getElementById('weather-icon').innerText = 
+            this.state.sleep ? '🌙' : (this.state.weather==='rain'?'🌧️':'☀️');
+        
+        document.getElementById('waste-layer').innerText = '💩'.repeat(this.state.poop);
+    }
+};
+
+const Minigames = {
+    running: false, pid: 0, pos: 0, dir: 2,
+    playRPS() {
+        if(Math.random() > 0.5) {
+            Game.state.coins += 20; AudioEngine.play('coin'); alert('ПОБЕДА +20$');
+        } else {
+            AudioEngine.play('sad'); alert('ПРОИГРЫШ');
+        }
+        Game.update();
+    },
+    startHack() {
+        UI.closeModals();
+        document.getElementById('modal-hack').classList.remove('hidden');
+        const t = document.getElementById('hack-target');
+        const w = 20 + Math.random()*30;
+        const l = Math.random()*(100-w);
+        t.style.width = w+'%'; t.style.left = l+'%';
+        this.running = true; this.pos=0; this.loop();
+    },
+    loop() {
+        if(!this.running) return;
+        this.pos += this.dir;
+        if(this.pos>100 || this.pos<0) this.dir *= -1;
+        document.getElementById('hack-cursor').style.left = this.pos+'%';
+        this.pid = requestAnimationFrame(()=>this.loop());
+    },
+    hackAction() {
+        this.running = false; cancelAnimationFrame(this.pid);
+        const t = document.getElementById('hack-target');
+        const l = parseFloat(t.style.left);
+        const r = l + parseFloat(t.style.width);
+        if(this.pos >= l && this.pos <= r) {
+            Game.state.coins += 50; Game.state.fun=100;
+            AudioEngine.play('win'); UI.msg('ОТЛИЧНО! +50$');
+        } else {
+            AudioEngine.play('sad'); UI.msg('МИМО...');
+        }
+        setTimeout(()=>UI.closeModals(), 1000);
+        Game.update();
+    }
+};
+
+const UI = {
+    bar(id, v) { document.getElementById(`bar-${id}`).style.width = v+'%'; },
+    msg(t) {
+        const b = document.getElementById('bubble');
+        b.innerText = t; b.style.opacity = 1; b.style.top = '-60px';
+        setTimeout(()=>{ b.style.opacity=0; b.style.top='-50px';}, 1500);
+    },
+    openShop() { AudioEngine.play('ui'); document.getElementById('modal-shop').classList.remove('hidden'); },
+    openGames() { AudioEngine.play('ui'); document.getElementById('modal-games').classList.remove('hidden'); },
+    openSettings() { AudioEngine.play('ui'); document.getElementById('modal-settings').classList.remove('hidden'); },
+    showHelp() { document.getElementById('modal-help').classList.remove('hidden'); },
+    
+    // ИСПРАВЛЕННАЯ ФУНКЦИЯ:
+    closeModals() { 
+        document.querySelectorAll('.overlay').forEach(e => { 
+            e.classList.add('hidden'); 
+        });
+        Minigames.running = false;
+    }
+};
+
+window.onload = () => Game.load();
+document.addEventListener('click', ()=>AudioEngine.init(), {once:true});
+</script>
+</body>
+</html>
